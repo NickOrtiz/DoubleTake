@@ -57,9 +57,9 @@ const find = (path: string, screen = "desktop") => e.results.find((r) => r.path 
 beforeAll(async () => {
   [before, after] = (await Promise.all(servers.map((s) => new Promise<string>((ok) => s.listen(0, "127.0.0.1", () => ok(`http://127.0.0.1:${(s.address() as AddressInfo).port}`)))))) as [string, string];
   e = await run({
-    before: siteAddress(before, "b"), after: siteAddress(after, "a"), out: join(dir, "run"), title: "<b>T-1</b>", beforeVersion: "abc", afterVersion: null, blockOutside: true, allow: ["images.localhost"], concurrency: 5, timeout: 8000,
+    before: { address: siteAddress(before, "b"), version: "abc", code: null }, after: { address: siteAddress(after, "a"), version: null, code: null }, out: join(dir, "run"), title: "<b>T-1</b>", concurrency: 5, timeout: 8000,
     targets: toTargets(["/same/", "/color/", "/phone/", "/taller/", "/wide/", "/gone/", "/new/", "/broken/", "/private/", "/lucky/", "/clock/", "/lazy/", "/outside/", "/deep/", { path: "/moved/", afterPath: "/moved-here/" }, nasty]),
-    screens: [{ id: "phone", width: 390, height: 844 }, { id: "desktop", width: 1280, height: 900 }],
+    look: { blockOutside: true, allow: ["images.localhost"], screens: [{ id: "phone", width: 390, height: 844 }, { id: "desktop", width: 1280, height: 900 }] },
   });
 }, 60_000);
 afterAll(() => {

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const SCHEMA_VERSION = "0.1";
+export const SCHEMA_VERSION = "0.2";
 const Size = z.object({ width: z.number().int(), height: z.number().int() });
 const Span = z.object({ top: z.number().int(), height: z.number().int() }).nullable();
 
-export const Outcome = z.enum(["unchanged", "changed", "unsteady", "only-before", "only-after", "failed", "not-run"]);
+export const Outcome = z.enum(["unchanged", "changed", "unsteady", "only-before", "only-after", "no-before", "failed", "not-run"]);
 export type Outcome = z.infer<typeof Outcome>;
 
 export const Metrics = z.object({
@@ -50,7 +50,42 @@ export const Result = z.object({
 });
 export type Result = z.infer<typeof Result>;
 
-const Side = z.object({ address: z.string(), version: z.string().nullable().describe("Given by the person who ran the tool. Not checked") });
+/** What Git says about a folder. It does not prove that the website runs this code. */
+export const Code = z.object({ commit: z.string(), uncommitted: z.boolean() });
+export type Code = z.infer<typeof Code>;
+
+const Side = z.object({
+  address: z.string(),
+  version: z.string().nullable().describe("Given by the person who ran the tool. Not checked"),
+  code: Code.nullable(),
+});
+const Settings = z.object({
+  browser: z.string(), platform: z.string(), locale: z.string(), timezone: z.string(), colorScheme: z.string(), reducedMotion: z.boolean(),
+  blockOutside: z.boolean(), allowedHosts: z.array(z.string()), screens: z.array(z.object({ id: z.string(), width: z.number().int(), height: z.number().int() })),
+});
+export type Settings = z.infer<typeof Settings>;
+
+/** Pictures of one version of a site, for a later comparison. It is written once and never changed. */
+export const Snapshot = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  tool: z.string(),
+  snapshotId: z.string(),
+  title: z.string().nullable(),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  complete: z.boolean(),
+  site: Side,
+  settings: Settings,
+  planned: z.number().int().describe("Pictures that the run set out to take"),
+  entries: z.array(z.object({
+    path: z.string(),
+    screen: z.string(),
+    shot: Shot,
+    repeats: z.boolean().nullable().describe("A second visit looked identical. null when there was no usable second visit"),
+  })),
+});
+export type Snapshot = z.infer<typeof Snapshot>;
+
 export const Evidence = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   tool: z.string(),
@@ -59,12 +94,10 @@ export const Evidence = z.object({
   startedAt: z.string(),
   finishedAt: z.string().nullable(),
   complete: z.boolean(),
-  before: Side,
+  before: Side.extend({ snapshot: z.object({ id: z.string(), startedAt: z.string() }).nullable().describe("Set when the pictures were saved earlier") }),
   after: Side,
-  settings: z.object({
-    browser: z.string(), platform: z.string(), locale: z.string(), timezone: z.string(), colorScheme: z.string(), reducedMotion: z.boolean(), blockOutside: z.boolean(), allowedHosts: z.array(z.string()),
-    visibleThreshold: z.number(), screens: z.array(z.object({ id: z.string(), width: z.number().int(), height: z.number().int() })),
-  }),
+  settings: Settings.extend({ visibleThreshold: z.number() }),
+  notes: z.array(z.string()).describe("Reasons to be careful with the whole run"),
   counts: z.record(Outcome, z.number().int()),
   results: z.array(Result),
 }).refine((e) => Outcome.options.every((o) => e.counts[o] === e.results.filter((r) => r.outcome === o).length), "The counts do not match the results");

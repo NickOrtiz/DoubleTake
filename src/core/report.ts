@@ -3,10 +3,10 @@ import type { Evidence, Outcome, Region, Result, Shot } from "./schema.ts";
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const MAX_REGIONS = 8;
 const LABEL: Record<Outcome, string> = {
-  changed: "Changed", unsteady: "Not certain", "only-before": "Page is missing", "only-after": "New page", failed: "Could not compare", "not-run": "Not checked", unchanged: "No change",
+  changed: "Changed", unsteady: "Not certain", "only-before": "Page is missing", "only-after": "New page", "no-before": "No before picture", failed: "Could not compare", "not-run": "Not checked", unchanged: "No change",
 };
-const MARK: Record<Outcome, string> = { changed: "≠", unsteady: "?", "only-before": "×", "only-after": "+", failed: "!", "not-run": "–", unchanged: "=" };
-const ORDER: Outcome[] = ["only-before", "changed", "unsteady", "failed", "not-run", "only-after", "unchanged"];
+const MARK: Record<Outcome, string> = { changed: "≠", unsteady: "?", "only-before": "×", "only-after": "+", "no-before": "∅", failed: "!", "not-run": "–", unchanged: "=" };
+const ORDER: Outcome[] = ["only-before", "changed", "unsteady", "failed", "no-before", "not-run", "only-after", "unchanged"];
 const rank = (r: Result) => ORDER.indexOf(r.outcome) + (r.slight ? 0.5 : 0);
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -45,10 +45,10 @@ const CSS = `:root{color-scheme:light dark;--bg:#fff;--fg:#16181d;--soft:#5b6270
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0 auto;max-width:1360px;padding:32px 24px 80px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:0;overflow-wrap:anywhere}h3{font-size:16px;margin:0 0 8px}h4{font-size:14px;margin:16px 0 8px;color:var(--soft)}a{color:var(--link)}
 p{margin:0 0 8px;max-width:75ch}.soft,.key{color:var(--soft)}dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:16px 0;overflow-wrap:anywhere}dt{color:var(--soft)}dd{margin:0}
-.lead{font-size:20px;margin:16px 0}.stop{border:2px solid #c0341d;padding:12px;border-radius:8px}
+.lead{font-size:20px;margin:16px 0}.notes{border:1px solid var(--line);border-left:4px solid #d79b41;padding:12px 16px;border-radius:8px}.notes ul{margin:4px 0 0}.stop{border:2px solid #c0341d;padding:12px;border-radius:8px}
 form{display:flex;flex-wrap:wrap;gap:16px;margin:24px 0;padding:12px 0;border-block:1px solid var(--line)}select,input{font:inherit}label{display:inline-flex;gap:8px;align-items:center}
 article{margin:0 0 24px;padding:20px;border:1px solid var(--line);border-radius:10px}.one{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-.tag{display:inline-block;padding:2px 10px;border-radius:99px;margin-right:6px;background:#e4e7ec;color:#22262e}.changed{background:#ffd9e6;color:#7a0034}.unsteady,.not-run{background:#ffeab8;color:#5c3d00}.only-before,.failed{background:#ffd5cc;color:#7a1800}.only-after{background:#d5f0dc;color:#0c4a20}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;margin-right:6px;background:#e4e7ec;color:#22262e}.changed{background:#ffd9e6;color:#7a0034}.unsteady,.not-run,.no-before{background:#ffeab8;color:#5c3d00}.only-before,.failed{background:#ffd5cc;color:#7a1800}.only-after{background:#d5f0dc;color:#0c4a20}
 .two,.three{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}figure{margin:0;min-width:0}figcaption{font-size:14px;color:var(--soft);margin-bottom:4px}
 .scroll{max-height:640px;overflow:auto;border:1px solid var(--line);background:var(--card)}.scroll img{display:block;width:100%}.scroll img,.stack img{height:auto}.crop{position:relative;overflow:hidden}.crop img{position:absolute;left:0}.none{padding:24px;background:var(--card);border:1px dashed var(--line)}
 details{margin-top:12px}summary{cursor:pointer;color:var(--link)}.wipe{margin-top:20px}.stack{position:relative;margin-top:8px;border:1px solid var(--line);overflow:hidden}.stack img{position:absolute;left:0;top:0}.stack .top{clip-path:inset(0 0 0 var(--at,50%))}
@@ -70,16 +70,21 @@ export function toHtml(e: Evidence): string {
   const blocked = [...new Set(e.results.flatMap((r) => [...(r.before?.blockedHosts ?? []), ...(r.after?.blockedHosts ?? [])]))].sort();
   const pageCount = new Set(e.results.map(key)).size;
   const title = `Double Take${e.title ? `: ${e.title}` : ""}`;
-  const side = (s: Evidence["before"]) => `<a href="${esc(s.address)}">${esc(s.address)}</a>${s.version ? `, version ${esc(s.version)}` : ", version not given"}`;
+  const when = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+  const side = (s: Evidence["after"]) => {
+    const code = s.code && `commit ${s.code.commit.slice(0, 8)}${s.code.uncommitted ? " with uncommitted changes" : ""}`;
+    return `<a href="${esc(s.address)}">${esc(s.address)}</a>, ${esc([s.version && `version ${s.version}`, code].filter(Boolean).join(", ") || "version not given")}`;
+  };
   const outcomes = ORDER.filter((o) => e.counts[o] && o !== "unchanged");
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${esc(title)}</title><style>${CSS}</style></head><body>
-<header><h1>${esc(title)}</h1><p class="soft">${esc(e.startedAt.slice(0, 16).replace("T", " "))} UTC</p>
+<header><h1>${esc(title)}</h1><p class="soft">${esc(when(e.startedAt))}</p>
 ${e.complete ? "" : '<p class="stop"><strong>This run did not finish.</strong> Pages marked "Not checked" have no result.</p>'}
 <p class="lead">${plural(pageCount, "page")}, ${plural(e.results.length, "comparison")}: ${esc(numbers)}.</p>
 <p>A change is not always a fault. Compare each one with the ticket. "No change" means that the first view of the page looks the same. It does not test menus, forms, hover, keyboard use or other browsers.</p>
-<dl><dt>Before</dt><dd>${side(e.before)}</dd><dt>After</dt><dd>${side(e.after)}</dd><dt>Browser</dt><dd>${esc(e.settings.browser)}, ${esc(e.settings.screens.map((s) => `${s.id} ${s.width} × ${s.height}`).join(", "))}</dd>
+${e.notes.length ? `<div class="notes"><strong>Before you trust this report</strong><ul>${e.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
+<dl><dt>Before</dt><dd>${side(e.before)}${e.before.snapshot ? `. Pictures saved ${esc(when(e.before.snapshot.startedAt))}` : ""}</dd><dt>After</dt><dd>${side(e.after)}</dd><dt>Browser</dt><dd>${esc(e.settings.browser)}, ${esc(e.settings.screens.map((s) => `${s.id} ${s.width} × ${s.height}`).join(", "))}</dd>
 ${blocked.length ? `<dt>Blocked</dt><dd>Content from these sites was blocked and is not in the pictures: ${esc(blocked.join(", "))}</dd>` : ""}</dl></header>
 <form hidden><label>Result <select name="outcome"><option value="">All</option>${outcomes.map((o) => `<option value="${o}">${LABEL[o]}</option>`).join("")}</select></label><label>Screen <select name="screen"><option value="">All</option>${e.settings.screens.map((s) => `<option>${esc(s.id)}</option>`).join("")}</select></label><span id="shown" role="status"></span></form>
 <main>${[...pages.values()].map((list) => `<article><h2>${esc(list[0]!.path)}${list[0]!.afterPath !== list[0]!.path ? ` → ${esc(list[0]!.afterPath)}` : ""}</h2>${list.map((r) => one(r, e)).join("")}</article>`).join("\n")}

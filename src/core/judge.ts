@@ -25,19 +25,27 @@ function describe(m: Metrics): string {
 }
 
 /**
- * noise: each side compared with a second visit to the same side. null when that visit failed.
- * It is only taken when the two sides differ.
+ * Chromium draws some scaled photos in one of two almost equal ways, at random. Such a difference covers many
+ * pixels, but nearly all of them are too faint to see. It needs more visits before anyone can call it a change.
  */
-export function judge(c: Comparison, settled: boolean, noise: { before: Comparison | null; after: Comparison | null } | null): Verdict {
+export const isFaint = (m: Metrics) => m.changedPixels > 0 && !m.addedRows && !m.removedRows && m.before.width === m.after.width && m.visiblePixels * 100 < m.changedPixels;
+
+/**
+ * matchedLater: the after version looked exactly like the before picture on another visit.
+ * repeats: whether each side looked identical on a second visit. null when that visit failed.
+ * It is only needed when the two sides differ.
+ */
+export function judge(c: Comparison, settled: boolean, repeats: { before: boolean | null; after: boolean | null } | null, matchedLater = false): Verdict {
   if (c.identical) {
     if (!settled) return { outcome: "unsteady", reason: "The two pictures match, but the page did not stop moving. Check it by hand.", slight: false };
     return { outcome: "unchanged", reason: "No difference in any pixel.", slight: false };
   }
   const what = describe(c.metrics);
   if (!settled) return { outcome: "unsteady", reason: `${what} The page did not stop moving, so this may not be a real change.`, slight: false };
-  if (!noise?.before || !noise.after) return { outcome: "unsteady", reason: `${what} A second visit failed, so this change is not confirmed.`, slight: false };
-  const moving = [!noise.before.identical && "before", !noise.after.identical && "after"].filter(Boolean);
+  if (!repeats || repeats.before === null || repeats.after === null) return { outcome: "unsteady", reason: `${what} A second visit failed, so this change is not confirmed.`, slight: false };
+  const moving = [!repeats.before && "before", !repeats.after && "after"].filter(Boolean);
   if (moving.length) return { outcome: "unsteady", reason: `${what} The ${moving.join(" and ")} version also looks different on a second visit, so this may not be a real change.`, slight: false };
+  if (matchedLater) return { outcome: "unsteady", reason: `${what} On another visit, the after version looked exactly like the before picture, so this is probably not a real change.`, slight: false };
   const m = c.metrics;
   const slight = m.visiblePixels === 0 && !m.addedRows && !m.removedRows && m.before.width === m.after.width;
   return { outcome: "changed", reason: slight ? `${what} The difference is too small to see easily.` : what, slight };

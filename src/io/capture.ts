@@ -1,4 +1,4 @@
-import type { Browser } from "playwright";
+import type { Browser, BrowserContext } from "playwright";
 import { isLocalHost } from "../core/targets.ts";
 
 export const LOCALE = "en-US";
@@ -32,12 +32,14 @@ async function wakeUp(limit: number): Promise<{ height: number; broken: number; 
 /** Takes screenshots of one page until two in a row are identical. */
 export async function capture(browser: Browser, url: URL, o: CaptureOptions): Promise<Capture> {
   const out: Capture = { url: url.href, takenAt: new Date().toISOString(), httpStatus: null, problem: null, png: null, settled: false, shotsTaken: 0, warnings: [], blockedHosts: [] };
-  const context = await browser.newContext({
-    viewport: { width: o.width, height: o.height }, deviceScaleFactor: 1, locale: LOCALE, timezoneId: TIMEZONE, colorScheme: "light", reducedMotion: "reduce",
-    ignoreHTTPSErrors: isLocalHost(url.hostname), serviceWorkers: "block", acceptDownloads: false,
-  });
+  let context: BrowserContext | null = null;
   const blocked = new Set<string>();
   try {
+    // This fails when someone stops the run at this moment, so it belongs inside the try.
+    context = await browser.newContext({
+      viewport: { width: o.width, height: o.height }, deviceScaleFactor: 1, locale: LOCALE, timezoneId: TIMEZONE, colorScheme: "light", reducedMotion: "reduce",
+      ignoreHTTPSErrors: isLocalHost(url.hostname), serviceWorkers: "block", acceptDownloads: false,
+    });
     if (o.blockOutside) {
       await context.route((u) => /^https?:$/.test(u.protocol) && u.hostname !== url.hostname && !o.allow.includes(u.hostname), (route) => {
         blocked.add(new URL(route.request().url()).hostname);
@@ -85,7 +87,7 @@ export async function capture(browser: Browser, url: URL, o: CaptureOptions): Pr
     out.problem = (error as Error).message.split("\n")[0]!.replace(/^page\.\w+: /, "");
   } finally {
     out.blockedHosts = [...blocked].sort();
-    await context.close().catch(() => {});
+    await context?.close().catch(() => {});
   }
   return out;
 }

@@ -61,14 +61,14 @@ describe("compare", () => {
     const wide = { width: 70, height: 2, data: new Uint32Array(140).fill(0xffffffff) };
     const c = compare(rows("blank", "blank"), wide);
     expect(c.identical).toBe(false);
-    expect(judge(c, true, { before: compare(page, page), after: compare(page, page) })).toMatchObject({ outcome: "changed", slight: false, reason: "The page is now 70 pixels wide. It was 60." });
+    expect(judge(c, true, { before: true, after: true })).toMatchObject({ outcome: "changed", slight: false, reason: "The page is now 70 pixels wide. It was 60." });
   });
 
   it("keeps a very small color change, and calls it slight", () => {
     const grey = rows(...Array(20).fill("blank"));
     const c = compare(grey, paint(grey, 0, 0, W, 20, 0xfffefefe));
     expect(c.metrics).toMatchObject({ changedPixels: W * 20, visiblePixels: 0 });
-    expect(judge(c, true, { before: compare(grey, grey), after: compare(grey, grey) })).toMatchObject({ outcome: "changed", slight: true });
+    expect(judge(c, true, { before: true, after: true })).toMatchObject({ outcome: "changed", slight: true });
   });
 });
 
@@ -80,12 +80,12 @@ describe("judge", () => {
   it.each([
     ["steady, same", same, true, null, "unchanged"],
     ["same, but it never settled", same, false, null, "unsteady"],
-    ["different, both sides repeat", different, true, { before: same, after: same }, "changed"],
-    ["the before side changes by itself", different, true, { before: different, after: same }, "unsteady"],
-    ["the after side changes by itself", different, true, { before: same, after: different }, "unsteady"],
-    ["the second visit failed", different, true, { before: null, after: same }, "unsteady"],
+    ["different, both sides repeat", different, true, { before: true, after: true }, "changed"],
+    ["the before side changes by itself", different, true, { before: false, after: true }, "unsteady"],
+    ["the after side changes by itself", different, true, { before: true, after: false }, "unsteady"],
+    ["the second visit failed", different, true, { before: null, after: true }, "unsteady"],
     ["different, never settled", different, false, null, "unsteady"],
-  ] as const)("%s", (_, c, settled, noise, outcome) => expect(judge(c, settled, noise).outcome).toBe(outcome));
+  ] as const)("%s", (_, c, settled, repeats, outcome) => expect(judge(c, settled, repeats).outcome).toBe(outcome));
 
   const ok = { problem: null, httpStatus: 200 };
   it.each([
