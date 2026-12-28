@@ -66,6 +66,6 @@ export function toChecklist(e: Evidence, report: string | null): string {
   if (e.notes.length) out.push("**Before you trust the pictures:**", "", ...e.notes.map((n) => `- ${n}`), "");
   if (report === null) out.push("The Blast Radius checklist was not next to its plan, so it is missing here.", "");
 
-  const rest = body.join("\n").trim().replace("No tests were run.", "Double Take compared pictures of the first view. No other tests were run.");
+  const rest = body.join("\n").trim().replace("No tests were run.", "Double Take compared pictures of each full page as it first loads. No other tests were run.");
   return `${[...out, rest].join("\n").trimEnd()}\n`;
 }

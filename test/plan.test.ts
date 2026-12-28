@@ -97,7 +97,7 @@ The menu script can affect any page. Try these:
 
 ---
 
-Double Take compared pictures of the first view. No other tests were run. A page that is not listed can still be affected. Reasons and evidence are in \`details.md\`.
+Double Take compared pictures of each full page as it first loads. No other tests were run. A page that is not listed can still be affected. Reasons and evidence are in \`details.md\`.
 `);
     const html = readFileSync(join(dir, "affected/report.html"), "utf8");
     for (const id of checklist("affected").matchAll(/report\.html#([\w-]+)/g)) expect(html).toContain(`id="${id[1]}"`);
