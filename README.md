@@ -88,7 +88,7 @@ Give QA the whole output folder. `checklist.md` is the Blast Radius checklist wi
 | Could not compare | A server error, a redirect or a page that did not load. The report gives the reason |
 | Not checked | The run stopped early |
 
-A change is not always a fault. "No change" covers the first view of the page only.
+A change is not always a fault. "No change" covers the full page as it first loads, and nothing after that.
 
 ## How it avoids false alarms
 
@@ -102,7 +102,7 @@ Videos, chat windows and forms from other sites are the usual cause of "Not cert
 
 ## Limits
 
-- It tests the first view for a signed-out visitor. It does not open menus, hover, submit forms or sign in.
+- It tests each full page as it first loads for a signed-out visitor. It does not open menus, hover, submit forms or sign in.
 - It uses Chromium only.
 - It lines up whole rows. If one of two columns moves, everything beside and below the move in that column counts as changed.
 - It does not check which code a site runs. The commit comes from the folder you name, and version notes come from you.

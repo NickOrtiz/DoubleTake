@@ -88,7 +88,7 @@ export function toHtml(e: Evidence): string {
 <header><h1>${esc(title)}</h1><p class="soft">${esc(when(e.startedAt))}</p>
 ${e.complete ? "" : '<p class="stop"><strong>This run did not finish.</strong> Pages marked "Not checked" have no result.</p>'}
 <p class="lead">${plural(pageCount, "page")}, ${plural(e.results.length, "comparison")}: ${esc(numbers)}.</p>
-<p>A change is not always a fault. Compare each one with the ticket. "No change" means that the first view of the page looks the same. It does not test menus, forms, hover, keyboard use or other browsers.</p>
+<p>A change is not always a fault. Compare each one with the ticket. "No change" means that the full page looks the same when it first loads. It does not test menus, forms, hover, keyboard use or other browsers.</p>
 ${e.notes.length ? `<div class="notes"><strong>Before you trust this report</strong><ul>${e.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
 <dl><dt>Before</dt><dd>${side(e.before)}${e.before.snapshot ? `. Pictures saved ${esc(when(e.before.snapshot.startedAt))}` : ""}</dd><dt>After</dt><dd>${side(e.after)}</dd><dt>Browser</dt><dd>${esc(e.settings.browser)}, ${esc(e.settings.screens.map((s) => `${s.id} ${s.width} × ${s.height}`).join(", "))}</dd>
 ${blocked.length ? `<dt>Blocked</dt><dd>Content from these sites was blocked and is not in the pictures: ${esc(blocked.join(", "))}</dd>` : ""}</dl></header>
