@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "0.1",
+  "analysisId": "analysis-1",
+  "findings": [
+    {
+      "id": "f1",
+      "area": "Card block"
+    },
+    {
+      "id": "f2",
+      "area": "Hero block"
+    },
+    {
+      "id": "f3",
+      "area": "Menu script"
+    }
+  ],
+  "affectedPages": [
+    {
+      "path": "/listed/",
+      "findings": [
+        {
+          "findingId": "f1",
+          "evidenceIds": []
+        },
+        {
+          "findingId": "f2",
+          "evidenceIds": []
+        }
+      ]
+    },
+    {
+      "path": "/quiet/",
+      "findings": [
+        {
+          "findingId": "f1",
+          "evidenceIds": []
+        }
+      ]
+    },
+    {
+      "path": "/other/",
+      "findings": [
+        {
+          "findingId": "f1",
+          "evidenceIds": []
+        }
+      ]
+    },
+    {
+      "path": "/other-quiet/",
+      "findings": [
+        {
+          "findingId": "f1",
+          "evidenceIds": []
+        }
+      ]
+    },
+    {
+      "path": "/lucky/",
+      "findings": [
+        {
+          "findingId": "f1",
+          "evidenceIds": []
+        }
+      ]
+    }
+  ]
+}

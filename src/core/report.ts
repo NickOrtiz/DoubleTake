@@ -1,3 +1,4 @@
+import { anchor } from "./checklist.ts";
 import type { Evidence, Outcome, Region, Result, Shot } from "./schema.ts";
 
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -8,6 +9,8 @@ const LABEL: Record<Outcome, string> = {
 const MARK: Record<Outcome, string> = { changed: "≠", unsteady: "?", "only-before": "×", "only-after": "+", "no-before": "∅", failed: "!", "not-run": "–", unchanged: "=" };
 const ORDER: Outcome[] = ["only-before", "changed", "unsteady", "failed", "no-before", "not-run", "only-after", "unchanged"];
 const rank = (r: Result) => ORDER.indexOf(r.outcome) + (r.slight ? 0.5 : 0);
+const ROLE = { listed: "On the QA list", "same-code": "Uses the same code as a page on the QA list", sample: "Checked because a change can affect any page", "not-expected": "Blast Radius did not expect this page to change" };
+const why = (r: Result) => (r.plan ? `<p class="soft">${ROLE[r.plan.role]}${r.plan.areas.length ? `: ${esc(r.plan.areas.join(", "))}` : ""}.</p>` : "");
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** Without a size, a picture that has not loaded has no height. A crop from far down the page then stays out of view and never loads. */
@@ -66,6 +69,9 @@ export function toHtml(e: Evidence): string {
   const pages = new Map<string, Result[]>();
   const key = (r: Result) => `${r.path}\n${r.afterPath}`;
   for (const r of [...review].sort((a, b) => rank(a) - rank(b) || (b.metrics?.visiblePixels ?? 0) - (a.metrics?.visiblePixels ?? 0) || a.id.localeCompare(b.id))) pages.set(key(r), [...(pages.get(key(r)) ?? []), r]);
+  // The checklist links to the first comparison of each page, whatever order the report uses.
+  const first = new Map<string, Result>();
+  for (const r of e.results) if (!first.has(key(r))) first.set(key(r), r);
   const numbers = ORDER.filter((o) => e.counts[o]).map((o) => `${e.counts[o]} ${LABEL[o].toLowerCase()}`).join(", ");
   const blocked = [...new Set(e.results.flatMap((r) => [...(r.before?.blockedHosts ?? []), ...(r.after?.blockedHosts ?? [])]))].sort();
   const pageCount = new Set(e.results.map(key)).size;
@@ -87,9 +93,11 @@ ${e.notes.length ? `<div class="notes"><strong>Before you trust this report</str
 <dl><dt>Before</dt><dd>${side(e.before)}${e.before.snapshot ? `. Pictures saved ${esc(when(e.before.snapshot.startedAt))}` : ""}</dd><dt>After</dt><dd>${side(e.after)}</dd><dt>Browser</dt><dd>${esc(e.settings.browser)}, ${esc(e.settings.screens.map((s) => `${s.id} ${s.width} × ${s.height}`).join(", "))}</dd>
 ${blocked.length ? `<dt>Blocked</dt><dd>Content from these sites was blocked and is not in the pictures: ${esc(blocked.join(", "))}</dd>` : ""}</dl></header>
 <form hidden><label>Result <select name="outcome"><option value="">All</option>${outcomes.map((o) => `<option value="${o}">${LABEL[o]}</option>`).join("")}</select></label><label>Screen <select name="screen"><option value="">All</option>${e.settings.screens.map((s) => `<option>${esc(s.id)}</option>`).join("")}</select></label><span id="shown" role="status"></span></form>
-<main>${[...pages.values()].map((list) => `<article><h2>${esc(list[0]!.path)}${list[0]!.afterPath !== list[0]!.path ? ` → ${esc(list[0]!.afterPath)}` : ""}</h2>${list.map((r) => one(r, e)).join("")}</article>`).join("\n")}
+<main>${[...pages.values()].map((list) => `<article id="${esc(anchor(first.get(key(list[0]!))!))}"><h2>${esc(list[0]!.path)}${list[0]!.afterPath !== list[0]!.path ? ` → ${esc(list[0]!.afterPath)}` : ""}</h2>${why(list[0]!)}${list.map((r) => one(r, e)).join("")}</article>`).join("\n")}
 ${review.length ? "" : "<p>Nothing to review.</p>"}
-${same.length ? `<details id="unchanged"><summary>${plural(same.length, "comparison")} with no change</summary><ul>${same.map((r) => `<li>${esc(r.path)}, ${esc(r.screen)}${r.before?.image ? ` (<a href="${esc(r.before.image.file)}">before</a>, <a href="${esc(r.after!.image!.file)}">after</a>)` : ""}</li>`).join("")}</ul></details>` : ""}</main>
+${same.length ? `<details id="unchanged"><summary>${plural(same.length, "comparison")} with no change</summary><ul>${same.map((r) => `<li>${esc(r.path)}, ${esc(r.screen)}${r.before?.image ? ` (<a href="${esc(r.before.image.file)}">before</a>, <a href="${esc(r.after!.image!.file)}">after</a>)` : ""}</li>`).join("")}</ul></details>` : ""}
+${e.plan?.manualChecks.length ? `<details><summary>${plural(new Set(e.plan.manualChecks.map((m) => m.description)).size, "check")} that pictures cannot do</summary><ul>${[...new Set(e.plan.manualChecks.map((m) => m.description))].map((d) => `<li>${esc(d)}</li>`).join("")}</ul></details>` : ""}
+${e.plan?.unknowns.length ? `<details><summary>What Blast Radius does not know</summary><ul>${e.plan.unknowns.map((u) => `<li>${esc(u)}</li>`).join("")}</ul></details>` : ""}</main>
 <script>${JS}</script></body></html>
 `;
 }

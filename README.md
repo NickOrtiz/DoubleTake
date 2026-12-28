@@ -51,6 +51,29 @@ node src/cli.ts compare --saved runs/TASK-42-before --after https://example.test
 - Each page is visited twice while saving, to find pages that change by themselves. This cannot be done later.
 - Content edits between the two moments also show up as changes.
 
+## With Blast Radius
+
+[Blast Radius](https://github.com/NickOrtiz/BlastRadius) predicts which WordPress pages a code change can affect. Double Take shows which of them really changed.
+
+```sh
+# Before the work: every page that Blast Radius knows
+node src/cli.ts save --site https://example.test --inventory inventory.json \
+  --repo <the site's Git folder> --out runs/TASK-42-before
+
+# After the work: run Blast Radius, then
+node src/cli.ts compare --plan <blast radius output>/verification-plan.json \
+  --saved runs/TASK-42-before --after https://example.test \
+  --after-repo <the site's Git folder> --out runs/TASK-42
+```
+
+Give QA the whole output folder. `checklist.md` is the Blast Radius checklist with a result next to each page. It links to the pictures in `report.html`.
+
+- Double Take checks every affected page, also the ones that Blast Radius left off the QA list to keep it short. Use `--listed-only` to skip those.
+- `--every-saved-page` also checks the other saved pages. It finds changes that Blast Radius did not expect.
+- It never ticks a box. Pictures do not test hover, the keyboard or how a feature works.
+- The checklist warns you if the pictures and the analysis are about different commits.
+- Double Take reads the files and does not change them.
+
 ## Results
 
 | Result | Meaning |

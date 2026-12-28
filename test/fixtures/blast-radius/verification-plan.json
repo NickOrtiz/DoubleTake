@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "0.1",
+  "analysisId": "analysis-1",
+  "impactReport": "impact.json",
+  "ticket": "T-7",
+  "siteId": "example.test",
+  "baseline": {
+    "environmentId": "baseline",
+    "commit": "BASE"
+  },
+  "candidate": {
+    "environmentId": "candidate",
+    "commit": "HEAD",
+    "fingerprint": null
+  },
+  "baselineNote": "This plan names the baseline commit. It does not show that an environment for that commit exists.",
+  "viewports": [
+    {
+      "id": "mobile",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "targets": [
+    {
+      "id": "v1",
+      "pageId": "post:1",
+      "path": "/listed/",
+      "priority": "medium",
+      "reason": "affected",
+      "findingIds": [
+        "f1",
+        "f2"
+      ],
+      "checks": [
+        "visual"
+      ],
+      "states": [],
+      "viewportIds": [
+        "mobile"
+      ],
+      "expectation": "unspecified"
+    },
+    {
+      "id": "v2",
+      "pageId": "post:2",
+      "path": "/quiet/",
+      "priority": "medium",
+      "reason": "affected",
+      "findingIds": [
+        "f1"
+      ],
+      "checks": [
+        "visual"
+      ],
+      "states": [],
+      "viewportIds": [
+        "mobile"
+      ],
+      "expectation": "unspecified"
+    },
+    {
+      "id": "v3",
+      "pageId": "post:3",
+      "path": "/",
+      "priority": "medium",
+      "reason": "sample",
+      "findingIds": [
+        "f3"
+      ],
+      "checks": [
+        "visual"
+      ],
+      "states": [],
+      "viewportIds": [
+        "mobile"
+      ],
+      "expectation": "unspecified"
+    },
+    {
+      "id": "v4",
+      "pageId": "404",
+      "path": "/no-such-page/",
+      "priority": "medium",
+      "reason": "sample",
+      "findingIds": [
+        "f3"
+      ],
+      "checks": [
+        "visual"
+      ],
+      "states": [],
+      "viewportIds": [
+        "mobile"
+      ],
+      "expectation": "unspecified"
+    }
+  ],
+  "notSelected": [
+    {
+      "pageId": "post:4",
+      "path": "/other/",
+      "reason": "Affected, but the selected pages already show the same findings."
+    },
+    {
+      "pageId": "post:5",
+      "path": "/other-quiet/",
+      "reason": "Affected, but the selected pages already show the same findings."
+    },
+    {
+      "pageId": "post:6",
+      "path": "/lucky/",
+      "reason": "Affected, but the selected pages already show the same findings."
+    }
+  ],
+  "manualChecks": [
+    {
+      "id": "m1",
+      "findingIds": [
+        "f1"
+      ],
+      "surface": "frontend",
+      "description": "Check hover, keyboard focus and active states with a mouse and with the keyboard."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "requiresReview": true,
+    "unknowns": [
+      "includes/odd.php has PHP with an unknown scope."
+    ]
+  }
+}

@@ -12,17 +12,17 @@ export interface Screen { id: string; width: number; height: number }
 /** Where the pictures of one side come from. */
 export interface Source {
   /** null when no picture was ever saved for this page. */
-  picture(path: string, screen: Screen): Promise<Capture | null>;
+  picture(path: string, screen: Screen, notFound: boolean): Promise<Capture | null>;
   /** Whether a second visit looks identical. null when that visit failed. */
-  repeats(first: Capture, path: string, screen: Screen): Promise<boolean | null>;
+  repeats(first: Capture, path: string, screen: Screen, notFound: boolean): Promise<boolean | null>;
 }
 
 export function liveSite(browser: Browser, site: URL, o: Omit<CaptureOptions, "width" | "height">): Source {
-  const visit = (path: string, s: Screen) => capture(browser, pageUrl(site, path), { ...o, width: s.width, height: s.height });
+  const visit = (path: string, s: Screen, notFound: boolean) => capture(browser, pageUrl(site, path), { ...o, notFound, width: s.width, height: s.height });
   return {
     picture: visit,
-    async repeats(first, path, screen) {
-      const second = await visit(path, screen);
+    async repeats(first, path, screen, notFound) {
+      const second = await visit(path, screen, notFound);
       return first.png && second.png ? first.png.equals(second.png) || compare(decode(first.png), decode(second.png)).identical : null;
     },
   };

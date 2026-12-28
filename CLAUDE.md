@@ -22,6 +22,6 @@ pnpm typecheck
 
 1. Done: compare two running sites, with a report.
 2. Done: save "before" pictures with the code version, and compare against them later.
-3. Next: read verification-plan.json from Blast Radius, and add the results to its QA checklist.
-4. An optional CPTK step, set up the same way as Blast Radius.
+3. Done: read verification-plan.json from Blast Radius, and add the results to its QA checklist. test/fixtures/blast-radius follows the real format. Check it with `blast-radius plan validate` when that format changes.
+4. Next: an optional CPTK step, set up the same way as Blast Radius.
 5. A trial on a real ticket with QA.

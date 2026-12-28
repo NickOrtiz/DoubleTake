@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const SCHEMA_VERSION = "0.2";
+export const SCHEMA_VERSION = "0.3";
 const Size = z.object({ width: z.number().int(), height: z.number().int() });
 const Span = z.object({ top: z.number().int(), height: z.number().int() }).nullable();
 
@@ -34,11 +34,18 @@ export const Shot = z.object({
 });
 export type Shot = z.infer<typeof Shot>;
 
+/** Why a page is in the run, when Blast Radius chose the pages. */
+export const Role = z.enum(["listed", "same-code", "sample", "not-expected"]).describe(
+  "listed: on the QA list. same-code: affected, but left off the list. sample: stands in for a change that can affect any page. not-expected: Blast Radius did not name it",
+);
+export type Role = z.infer<typeof Role>;
+
 export const Result = z.object({
   id: z.string(),
   path: z.string(),
   afterPath: z.string(),
   screen: z.string(),
+  plan: z.object({ role: Role, targetId: z.string().nullable(), findingIds: z.array(z.string()), areas: z.array(z.string()) }).nullable(),
   outcome: Outcome,
   slight: z.boolean().describe("Pixels differ, but too little to see easily"),
   reason: z.string(),
@@ -81,6 +88,7 @@ export const Snapshot = z.object({
     path: z.string(),
     screen: z.string(),
     shot: Shot,
+    notFound: z.boolean().describe("The page was expected to answer 404"),
     repeats: z.boolean().nullable().describe("A second visit looked identical. null when there was no usable second visit"),
   })),
 });
@@ -97,13 +105,22 @@ export const Evidence = z.object({
   before: Side.extend({ snapshot: z.object({ id: z.string(), startedAt: z.string() }).nullable().describe("Set when the pictures were saved earlier") }),
   after: Side,
   settings: Settings.extend({ visibleThreshold: z.number() }),
+  plan: z.object({
+    analysisId: z.string(),
+    sha256: z.string(),
+    ticket: z.string().nullable(),
+    coverage: z.string(),
+    unknowns: z.array(z.string()),
+    manualChecks: z.array(z.object({ id: z.string(), findingIds: z.array(z.string()), surface: z.string(), description: z.string() })),
+    notCompared: z.number().int().describe("Affected pages that this run left out"),
+  }).nullable().describe("What Blast Radius asked for, when it chose the pages"),
   notes: z.array(z.string()).describe("Reasons to be careful with the whole run"),
   counts: z.record(Outcome, z.number().int()),
   results: z.array(Result),
 }).refine((e) => Outcome.options.every((o) => e.counts[o] === e.results.filter((r) => r.outcome === o).length), "The counts do not match the results");
 export type Evidence = z.infer<typeof Evidence>;
 
-/** One page to photograph. afterPath is for a page whose address changed. */
-export const PageInput = z.union([z.string(), z.strictObject({ path: z.string(), afterPath: z.string().optional() })]);
+/** One page to photograph. afterPath is for a page whose address changed. notFound is for a test of the site's "page not found" page. */
+export const PageInput = z.union([z.string(), z.strictObject({ path: z.string(), afterPath: z.string().optional(), notFound: z.boolean().optional() })]);
 export const PagesFile = z.union([z.array(PageInput), z.strictObject({ pages: z.array(PageInput) }).transform((f) => f.pages)]);
 export type PageInput = z.infer<typeof PageInput>;

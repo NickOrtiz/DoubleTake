@@ -102,6 +102,7 @@ describe("a run against two versions of a site", () => {
     const saved = Schema.parse(JSON.parse(readFileSync(join(dir, "run/visual-evidence.json"), "utf8")));
     expect(saved).toEqual(e);
     expect(saved.complete).toBe(true);
+    expect(saved.notes).toEqual([expect.stringContaining("different addresses")]);
     for (const r of saved.results) for (const s of [r.before, r.after]) if (s?.image) expect(sha256(readFileSync(join(dir, "run", s.image.file)))).toBe(s.image.sha256);
   });
 

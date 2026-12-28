@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.1",
+  "pages": [
+    {
+      "id": "post:1",
+      "path": "/listed/"
+    },
+    {
+      "id": "post:2",
+      "path": "/quiet/"
+    },
+    {
+      "id": "post:3",
+      "path": "/"
+    },
+    {
+      "id": "404",
+      "path": "/no-such-page/"
+    },
+    {
+      "id": "post:4",
+      "path": "/other/"
+    },
+    {
+      "id": "post:5",
+      "path": "/other-quiet/"
+    },
+    {
+      "id": "post:6",
+      "path": "/lucky/"
+    },
+    {
+      "id": "post:7",
+      "path": "/surprise/"
+    },
+    {
+      "id": "post:8",
+      "path": "/calm/"
+    }
+  ]
+}

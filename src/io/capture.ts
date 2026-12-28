@@ -6,7 +6,7 @@ export const TIMEZONE = "UTC";
 const MAX_SHOTS = 6;
 const MAX_HEIGHT = 30_000;
 
-export interface CaptureOptions { width: number; height: number; blockOutside: boolean; allow: string[]; timeout: number }
+export interface CaptureOptions { width: number; height: number; blockOutside: boolean; allow: string[]; timeout: number; notFound?: boolean }
 export interface Capture {
   url: string; takenAt: string; httpStatus: number | null; problem: string | null; png: Buffer | null;
   settled: boolean; shotsTaken: number; warnings: string[]; blockedHosts: string[];
@@ -58,7 +58,7 @@ export async function capture(browser: Browser, url: URL, o: CaptureOptions): Pr
     const plain = (p: string) => p.replace(/\/+$/, "");
     if (landed.hostname !== url.hostname) out.problem = `The page sends visitors to another site, ${landed.hostname}`;
     else if (plain(landed.pathname) !== plain(url.pathname)) out.problem = `The page sends visitors to ${landed.pathname}`;
-    else if (!response || response.status() >= 400) out.problem = `The server answered ${out.httpStatus ?? "nothing"}`;
+    else if (!response || (response.status() >= 400 && !(o.notFound && response.status() === 404))) out.problem = `The server answered ${out.httpStatus ?? "nothing"}`;
     if (out.problem) return out;
 
     // A redirect made by a script can destroy the page while this runs, so the address is checked again below.

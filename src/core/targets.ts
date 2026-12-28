@@ -1,7 +1,7 @@
 import type { PageInput } from "./schema.ts";
 
 export class InputError extends Error {}
-export interface Target { path: string; afterPath: string }
+export interface Target { path: string; afterPath: string; notFound: boolean }
 
 /** Accepts a web address without a sign-in, because the address appears in the report. */
 export function siteAddress(text: string, name: string): URL {
@@ -24,7 +24,7 @@ function checkPath(path: string): string {
 export function toTargets(pages: PageInput[]): Target[] {
   const out = new Map<string, Target>();
   for (const p of pages) {
-    const t = typeof p === "string" ? { path: p, afterPath: p } : { path: p.path, afterPath: p.afterPath ?? p.path };
+    const t = typeof p === "string" ? { path: p, afterPath: p, notFound: false } : { path: p.path, afterPath: p.afterPath ?? p.path, notFound: p.notFound ?? false };
     checkPath(t.path);
     checkPath(t.afterPath);
     out.set(`${t.path}\n${t.afterPath}`, t);
