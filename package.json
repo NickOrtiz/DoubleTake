@@ -1,0 +1,30 @@
+{
+  "name": "double-take",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Photographs two versions of a website and shows what really changed",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "bin": {
+    "double-take": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "pixelmatch": "8.0.0",
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pngjs": "6.0.5",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
